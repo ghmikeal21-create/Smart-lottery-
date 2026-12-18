@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#101827">
+<title>Smart Lottery</title>
+<style>
+:root{--bg:#0b1220;--panel:#121e30;--panel2:#1a2940;--line:#2b3c55;--text:#f4f7fb;--muted:#a8b5c8;--gold:#f6c453;--green:#34d399;--red:#fb7185;--blue:#60a5fa}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at top,#1b2b44 0,#0b1220 52%);color:var(--text);font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;min-height:100vh}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px clamp(14px,3vw,34px);border-bottom:1px solid var(--line);background:#0b1220dd;position:sticky;top:0;z-index:5;backdrop-filter:blur(10px)}
+.brand{font-size:clamp(20px,3vw,28px);font-weight:900;letter-spacing:.3px}.brand span{color:var(--gold)}.header-actions{display:flex;gap:8px;flex-wrap:wrap}
+button{border:0;border-radius:11px;padding:11px 15px;font-weight:750;cursor:pointer;color:#101827;background:var(--gold);font-size:14px}button.secondary{background:#263750;color:var(--text);border:1px solid #3a4d68}button.danger{background:#4b2330;color:#ffdbe2;border:1px solid #7d3447}button:disabled{opacity:.45;cursor:not-allowed}
+main{max-width:1450px;margin:auto;padding:22px clamp(12px,2.5vw,30px) 40px}.layout{display:grid;grid-template-columns:minmax(290px,390px) 1fr;gap:18px;align-items:start}
+.panel{background:linear-gradient(160deg,#17263b,#111c2d);border:1px solid var(--line);border-radius:18px;padding:18px;box-shadow:0 12px 35px #0002}.panel h2{font-size:18px;margin:0 0 14px}.muted{color:var(--muted)}.small{font-size:12px;color:var(--muted)}
+.fields{display:grid;grid-template-columns:1fr 1fr;gap:10px}.field label{display:block;font-size:12px;color:var(--muted);margin-bottom:6px}.field input{width:100%;padding:12px;border-radius:10px;border:1px solid var(--line);background:#0c1727;color:white;font-size:16px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.row>*{flex:1}.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:14px 0}.stat{background:#0c1727;border:1px solid var(--line);border-radius:12px;padding:12px;text-align:center}.stat strong{display:block;font-size:24px}.stat span{font-size:11px;color:var(--muted)}
+.number-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(48px,1fr));gap:7px;max-height:440px;overflow:auto;padding:3px}.num{background:#27364b;color:#cbd5e1;border:1px solid #3b4e68;padding:10px 3px;border-radius:9px;font-weight:800;min-width:0}.num.taken{background:#14513f;border-color:#238464;color:#a7f3d0}.num.won{background:#694d12;border-color:#d6a431;color:#ffe5a1;cursor:not-allowed}
+.display{text-align:center;min-height:330px;display:flex;flex-direction:column;justify-content:center;align-items:center;background:radial-gradient(circle,#243b59,#101b2c 68%);border:1px solid #3b506c;border-radius:18px;padding:25px;overflow:hidden}
+.kicker{color:var(--gold);font-size:13px;font-weight:900;letter-spacing:3px;text-transform:uppercase}.result{font-size:clamp(72px,15vw,160px);font-weight:1000;line-height:1.05;letter-spacing:-5px;text-shadow:0 8px 35px #0008;margin:12px 0}.status{font-size:16px;color:var(--muted)}.display.spinning .result{animation:pulse .16s infinite alternate;color:var(--gold)}@keyframes pulse{from{transform:scale(.96);filter:blur(.5px)}to{transform:scale(1.04);filter:blur(0)}}
+.draw-controls{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}.draw-controls button{flex:1;min-width:130px;padding:15px}.progress{height:8px;background:#25364d;border-radius:99px;overflow:hidden;margin-top:14px;width:min(520px,100%)}.progress div{height:100%;width:0;background:var(--gold);transition:width .2s}
+.winners{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.winner-chip{background:#4c3b15;border:1px solid #a17a25;color:#ffe5a1;padding:8px 12px;border-radius:999px;font-weight:850}
+.history{max-height:220px;overflow:auto}.history-item{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid #29394f;font-size:13px}
+.notice{padding:11px 12px;background:#102c35;border:1px solid #1d5960;color:#b9f3ee;border-radius:11px;font-size:12px;line-height:1.5;margin-top:12px}
+.section-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:18px 0 10px}.section-head h2{margin:0}.hidden{display:none!important}
+body.tv header .admin-actions,body.tv .admin-panel,body.tv .history-panel{display:none!important}body.tv main{max-width:none;padding:2vh 2vw}body.tv .layout{display:block}body.tv .display{min-height:80vh;border:0;background:transparent}body.tv .result{font-size:clamp(120px,30vw,360px)}body.tv .kicker{font-size:clamp(18px,3vw,34px)}body.tv .status{font-size:clamp(18px,2.5vw,30px)}body.tv .draw-controls{display:none}
+@media(max-width:850px){.layout{grid-template-columns:1fr}.display{min-height:280px}.number-grid{max-height:360px}header{align-items:flex-start}.header-actions button{padding:9px 10px;font-size:12px}}
+@media(max-width:430px){.fields{grid-template-columns:1fr 1fr}.stats{gap:5px}.stat{padding:9px 4px}.stat strong{font-size:20px}.panel{padding:14px}.number-grid{grid-template-columns:repeat(auto-fill,minmax(42px,1fr))}}
+</style>
+
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" href="./icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+
+<script>
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => navigator.serviceWorker.register("./service-worker.js").catch(()=>{}));
+}
+</script>
+</head>
+<body>
+
+<div id="pinGate" style="position:fixed;inset:0;z-index:9999;background:#08111f;display:flex;align-items:center;justify-content:center;padding:20px">
+<div style="width:min(420px,100%);background:#17263b;border:1px solid #3b506c;border-radius:20px;padding:25px;text-align:center">
+<div style="font-size:13px;letter-spacing:3px;color:#f6c453;font-weight:900">SMART LOTTERY</div>
+<h2 id="pinTitle" style="color:#f4f7fb">Administrator PIN</h2>
+<p id="pinMessage" style="color:#a8b5c8;font-size:14px">Enter your 6-digit administrator PIN.</p>
+<input id="pinInput" type="password" inputmode="numeric" maxlength="6" placeholder="6-digit PIN" style="width:100%;padding:15px;text-align:center;font-size:25px;letter-spacing:10px;border-radius:11px;border:1px solid #3b506c;background:#0c1727;color:white">
+<input id="pinConfirm" type="password" inputmode="numeric" maxlength="6" placeholder="Confirm PIN" style="display:none;width:100%;margin-top:10px;padding:15px;text-align:center;font-size:25px;letter-spacing:10px;border-radius:11px;border:1px solid #3b506c;background:#0c1727;color:white">
+<button id="pinSubmit" style="width:100%;margin-top:14px;padding:14px">Continue</button>
+<p id="pinError" style="min-height:20px;color:#fb7185;font-size:13px"></p>
+<p style="font-size:11px;color:#8494aa">PIN hash is stored on this device. This is basic offline protection, not server-grade security.</p>
+</div></div>
+
+<header>
+  <div class="brand">SMART <span>LOTTERY</span></div>
+  <div class="header-actions">
+    <button class="secondary admin-actions" id="tvBtn">TV Display</button>
+    <button class="secondary" id="lockBtn">Lock</button>
+<button class="secondary" id="fullBtn">Full Screen</button>
+  </div>
+</header>
+<main>
+<div class="layout">
+  <section class="panel admin-panel">
+    <h2>Administrator controls</h2>
+    <div class="fields">
+      <div class="field"><label for="minNum">Minimum number</label><input id="minNum" type="number" min="0" max="999999" value="1"></div>
+      <div class="field"><label for="maxNum">Maximum number</label><input id="maxNum" type="number" min="1" max="999999" value="100"></div>
+      <div class="field"><label for="winnerCount">Number of winners</label><input id="winnerCount" type="number" min="1" value="1"></div>
+      <div class="field"><label for="duration">Spin duration (seconds)</label><input id="duration" type="number" min="1" max="600" value="60"></div>
+    </div>
+    <div class="row" style="margin-top:12px"><button id="applyBtn">Apply range</button><button class="secondary" id="resetBtn">Reset lottery</button></div>
+    <div class="stats">
+      <div class="stat"><strong id="totalStat">100</strong><span>Numbers</span></div>
+      <div class="stat"><strong id="takenStat">0</strong><span>Taken</span></div>
+      <div class="stat"><strong id="leftStat">0</strong><span>Eligible</span></div>
+    </div>
+    <div class="section-head"><h2>Ticket numbers</h2><span class="small">Tap to mark taken</span></div>
+    <div class="row" style="margin-bottom:10px"><button class="secondary" id="allBtn">Mark all taken</button><button class="secondary" id="clearBtn">Clear all</button></div>
+    <div class="number-grid" id="numberGrid"></div>
+    <div class="notice">Green = taken and eligible. Gold = already selected as a winner. Only green numbers can be drawn. Changes are saved on this device.</div>
+  </section>
+  <section>
+    <div class="display" id="display">
+      <div class="kicker" id="kicker">SMART LOTTERY LIVE DRAW</div>
+      <div class="result" id="result">—</div>
+      <div class="status" id="status">Ready for the administrator to start the draw.</div>
+      <div class="progress"><div id="progressBar"></div></div>
+    </div>
+    <div class="draw-controls admin-actions">
+      <button id="drawBtn">START DRAW</button>
+      <button class="secondary" id="nextBtn" disabled>DRAW NEXT WINNER</button>
+    </div>
+    <div class="section-head"><h2>Selected winners</h2><span class="small" id="winnerProgress">0 selected</span></div>
+    <div class="winners" id="winners"><span class="muted small">No winners selected yet.</span></div>
+    <section class="panel history-panel" style="margin-top:18px">
+      <div class="section-head" style="margin-top:0"><h2>Draw history</h2><button class="secondary" id="exportBtn">Export CSV</button></div>
+      <div class="history" id="history"><div class="muted small">No draw history yet.</div></div>
+    </section>
+    <p class="small" style="text-align:center;margin-top:14px">Standalone version • No participant accounts or internet connection required</p>
+  </section>
+</div>
+</main>
+
+<script>
+(()=>{
+const $=id=>document.getElementById(id), gate=$("pinGate"), pin=$("pinInput"), confirm=$("pinConfirm");
+const key="smartLotteryAdminPinHashV1"; let setup=!localStorage.getItem(key);
+function mode(){
+ $("pinTitle").textContent=setup?"Create administrator PIN":"Administrator PIN";
+ $("pinMessage").textContent=setup?"Create a private 6-digit PIN for this browser.":"Enter your 6-digit administrator PIN.";
+ confirm.style.display=setup?"block":"none"; $("pinSubmit").textContent=setup?"Save PIN":"Unlock";
+}
+async function hash(s){const b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(s));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("")}
+async function go(){
+ const v=pin.value, err=$("pinError"); err.textContent="";
+ if(!/^\d{6}$/.test(v)){err.textContent="Enter exactly 6 digits.";return}
+ if(setup){if(confirm.value!==v){err.textContent="PINs do not match.";return}localStorage.setItem(key,await hash(v));setup=false}
+ else if(await hash(v)!==localStorage.getItem(key)){err.textContent="Incorrect PIN.";pin.value="";return}
+ gate.style.display="none";pin.value="";confirm.value="";
+}
+$("pinSubmit").addEventListener("click",go);
+[pin,confirm].forEach(x=>x.addEventListener("keydown",e=>{if(e.key==="Enter")go()}));
+$("lockBtn").addEventListener("click",()=>{setup=false;mode();pin.value="";$("pinError").textContent="";gate.style.display="flex"});
+mode();
+})();
+</script>
+
+<script>
+(()=>{
+const $=id=>document.getElementById(id);
+const KEY='smartLotteryStandaloneV2';
+let state={min:1,max:100,taken:[],winners:[],history:[]}, spinning=false, timer=null;
+function save(){try{localStorage.setItem(KEY,JSON.stringify(state))}catch(e){}}
+function load(){try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&Number.isInteger(s.min)&&Number.isInteger(s.max)&&Array.isArray(s.taken)&&Array.isArray(s.winners)){state={...state,...s}}}catch(e){}}
+function eligible(){return state.taken.filter(n=>!state.winners.includes(n))}
+function render(){
+ $('minNum').value=state.min;$('maxNum').value=state.max;
+ const count=state.max-state.min+1;
+ $('totalStat').textContent=count;$('takenStat').textContent=state.taken.length;$('leftStat').textContent=eligible().length;
+ $('numberGrid').innerHTML='';
+ if(count>5000){$('numberGrid').innerHTML='<p class="muted">Range is too large to display. Please use 5,000 numbers or fewer.</p>'}
+ else for(let n=state.min;n<=state.max;n++){
+  const b=document.createElement('button');b.className='num'+(state.winners.includes(n)?' won':state.taken.includes(n)?' taken':'');b.textContent=n;
+  b.title=state.winners.includes(n)?'Winner':state.taken.includes(n)?'Taken — tap to clear':'Not taken — tap to mark taken';
+  b.disabled=state.winners.includes(n)||spinning;
+  b.addEventListener('click',()=>{state.taken=state.taken.includes(n)?state.taken.filter(x=>x!==n):[...state.taken,n];save();render()});
+  $('numberGrid').appendChild(b);
+ }
+ $('winners').innerHTML=state.winners.length?state.winners.map(n=>`<span class="winner-chip">${n}</span>`).join(''):'<span class="muted small">No winners selected yet.</span>';
+ $('winnerProgress').textContent=`${state.winners.length} selected`;
+ $('history').innerHTML=state.history.length?state.history.slice().reverse().map(h=>`<div class="history-item"><span>Winner <b>${h.number}</b></span><span class="muted">${h.time}</span></div>`).join(''):'<div class="muted small">No draw history yet.</div>';
+ const target=Number($('winnerCount').value)||1;
+ $('nextBtn').disabled=spinning||state.winners.length===0||state.winners.length>=target||eligible().length===0;
+ $('drawBtn').disabled=spinning||eligible().length===0||state.winners.length>=target;
+}
+function applyRange(){
+ if(spinning)return;
+ const min=Number($('minNum').value),max=Number($('maxNum').value);
+ if(!Number.isInteger(min)||!Number.isInteger(max)||min<0||max<min||max>999999||max-min+1>5000){alert('Enter a valid range containing 1 to 5,000 numbers.');return}
+ if(state.winners.length||state.taken.length){if(!confirm('Applying a new range will clear current tickets and winners. Continue?'))return}
+ state={min,max,taken:[],winners:[],history:[]};save();$('result').textContent='—';$('status').textContent='Range applied. Mark ticket numbers as taken.';$('progressBar').style.width='0%';render();
+}
+function randomIndex(length){const a=new Uint32Array(1);const limit=Math.floor(0x100000000/length)*length;let x;do{crypto.getRandomValues(a);x=a[0]}while(x>=limit);return x%length}
+function draw(){
+ if(spinning)return;
+ const pool=eligible();const target=Math.max(1,Math.floor(Number($('winnerCount').value)||1));
+ if(!pool.length){alert('There are no eligible taken numbers left.');return}
+ if(state.winners.length>=target){alert('The requested number of winners has already been selected.');return}
+ const chosen=pool[randomIndex(pool.length)];
+ const seconds=Math.min(600,Math.max(1,Math.floor(Number($('duration').value)||60)));
+ spinning=true;$('display').classList.add('spinning');$('status').textContent='Drawing… please wait.';$('kicker').textContent='GOOD LUCK';$('drawBtn').disabled=true;$('nextBtn').disabled=true;
+ let elapsed=0;const start=Date.now();
+ timer=setInterval(()=>{
+  elapsed=(Date.now()-start)/1000;
+  const pct=Math.min(100,elapsed/seconds*100);$('progressBar').style.width=pct+'%';
+  const live=eligible();$('result').textContent=live.length?live[randomIndex(live.length)]:'—';
+  if(elapsed>=seconds){
+   clearInterval(timer);timer=null;spinning=false;$('display').classList.remove('spinning');
+   state.winners.push(chosen);state.history.push({number:chosen,time:new Date().toLocaleString()});save();
+   $('result').textContent=chosen;$('kicker').textContent='WINNING NUMBER';$('status').textContent=`Winner ${state.winners.length} of ${target}`;
+   $('progressBar').style.width='100%';render();
+   if(state.winners.length>=target||eligible().length===0){$('status').textContent+= ' • Draw complete';$('nextBtn').disabled=true}
+  }
+ },100);
+}
+$('applyBtn').onclick=applyRange;
+$('resetBtn').onclick=()=>{if(spinning)return;if(confirm('Reset all tickets, winners and draw history?')){state.taken=[];state.winners=[];state.history=[];save();$('result').textContent='—';$('status').textContent='Lottery reset. Mark ticket numbers as taken.';$('progressBar').style.width='0%';render()}};
+$('allBtn').onclick=()=>{if(spinning)return;state.taken=Array.from({length:state.max-state.min+1},(_,i)=>state.min+i);save();render()};
+$('clearBtn').onclick=()=>{if(spinning)return;state.taken=state.taken.filter(n=>state.winners.includes(n));save();render()};
+$('drawBtn').onclick=draw;$('nextBtn').onclick=draw;
+$('tvBtn').onclick=()=>{document.body.classList.toggle('tv');$('tvBtn').textContent=document.body.classList.contains('tv')?'Exit TV Display':'TV Display'};
+$('fullBtn').onclick=async()=>{try{if(!document.fullscreenElement)await document.documentElement.requestFullscreen();else await document.exitFullscreen()}catch(e){alert('Fullscreen is not available in this browser.')}};
+$('exportBtn').onclick=()=>{const rows=[['Winner','Date and time'],...state.history.map(h=>[h.number,h.time])];const csv=rows.map(r=>r.map(v=>'"'+String(v).replaceAll('"','""')+'"').join(',')).join('\n');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='smart-lottery-history.csv';a.click();URL.revokeObjectURL(a.href)};
+$('winnerCount').addEventListener('change',render);
+load();render();
+})();
+</script>
+</body>
+</html>
